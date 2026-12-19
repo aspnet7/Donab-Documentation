@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donab Documentation — Document Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-outer-1: #c5dde6;
+      --bg-outer-2: #9ec0ce;
+      --sidebar-bg: #1b4353;
+      --sidebar-bg-dark: #153645;
+      --sidebar-text: #c7dce4;
+      --sidebar-active-bg: #d8e9ef;
+      --sidebar-active-text: #163d4c;
+      --main-bg: #eef5f8;
+      --card-bg: #ffffff;
+      --card-border: #dce8ed;
+      --text-main: #183f4f;
+      --text-muted: #6b8590;
+      --accent-teal: #487687;
+      --accent-teal-light: #9bb9c4;
+      --accent-green: #397463;
+      --accent-orange: #d98a5c;
+      --accent-orange-soft: #fdf3ea;
+      --accent-orange-border: #e9cbb4;
+      --shadow-card: 0 2px 10px rgba(24, 63, 79, 0.04);
+      --shadow-float: 0 12px 32px rgba(15, 41, 51, 0.18);
+      --radius-lg: 14px;
+      --transition: 0.2s ease;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, var(--bg-outer-1) 0%, var(--bg-outer-2) 100%); color: var(--text-main); min-height: 100vh; padding: 20px; display: flex; justify-content: center; align-items: center; -webkit-font-smoothing: antialiased; }
+    .app-frame { width: 100%; max-width: 1440px; min-height: calc(100vh - 40px); max-height: 920px; background: var(--main-bg); border-radius: 20px; border: 4px solid #102a36; box-shadow: var(--shadow-float); display: flex; overflow: hidden; position: relative; }
+
+    .sidebar { width: 225px; background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-dark) 100%); color: var(--sidebar-text); display: flex; flex-direction: column; padding: 18px 14px 20px; flex-shrink: 0; transition: transform 0.25s ease; z-index: 30; }
+    .sidebar-brand { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8fb3c2; text-align: center; margin-bottom: 10px; }
+    .sidebar-profile { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 22px; padding: 4px; cursor: pointer; border-radius: 12px; transition: background var(--transition); }
+    .sidebar-profile:hover { background: rgba(255,255,255,0.06); }
+    .avatar-ring { width: 70px; height: 70px; border-radius: 50%; padding: 3px; background: linear-gradient(135deg, #e2f0f5, #7da7b8); margin-bottom: 10px; position: relative; }
+    .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #fff; display: block; }
+    .sidebar-user-name { font-size: 0.86rem; font-weight: 600; color: #fff; line-height: 1.25; }
+    .sidebar-user-email { font-size: 0.7rem; color: #9ab7c3; margin-top: 3px; word-break: break-all; max-width: 180px; }
+    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    .nav-item button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 16px; border: none; background: transparent; color: var(--sidebar-text); font-family: inherit; font-size: 0.84rem; font-weight: 500; border-radius: 999px; cursor: pointer; transition: all var(--transition); text-align: left; }
+    .nav-item button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item button.active { background: var(--sidebar-active-bg); color: var(--sidebar-active-text); font-weight: 600; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+    .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .sidebar-footer { margin-top: auto; padding-top: 12px; }
+    .logout-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 16px; border: none; background: transparent; color: #b8d0da; font-family: inherit; font-size: 0.84rem; font-weight: 500; border-radius: 999px; cursor: pointer; transition: all var(--transition); }
+    .logout-btn:hover { background: rgba(217,138,92,0.2); color: #ffd8c2; }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--main-bg); overflow: hidden; }
+    .topbar { background: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #e3edf1; flex-shrink: 0; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .mobile-menu-btn { display: none; background: #eef5f8; border: 1px solid #d5e4ea; color: var(--text-main); width: 38px; height: 38px; border-radius: 10px; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .welcome-title { font-size: 1.25rem; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-center { flex: 1; max-width: 420px; position: relative; }
+    .global-search-box { position: relative; width: 100%; }
+    .global-search-box input { width: 100%; padding: 9px 38px 9px 16px; border-radius: 999px; border: 1.5px solid #cfdfe6; background: #fafdfe; font-family: inherit; font-size: 0.84rem; color: var(--text-main); outline: none; transition: border-color var(--transition), box-shadow var(--transition); }
+    .global-search-box input:focus { border-color: var(--accent-teal); box-shadow: 0 0 0 3px rgba(72,118,135,0.12); }
+    .global-search-box svg { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: #6b8590; pointer-events: none; }
+    .search-results-dropdown { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; border: 1px solid var(--card-border); border-radius: 12px; box-shadow: 0 10px 25px rgba(24,63,79,0.14); max-height: 280px; overflow-y: auto; z-index: 50; display: none; }
+    .search-results-dropdown.show { display: block; }
+    .search-result-item { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; border-bottom: 1px solid #eef4f7; font-size: 0.82rem; }
+    .search-result-item:hover { background: #f3f9fb; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #dce8ed; background: #f7fbfd; color: var(--text-main); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all var(--transition); position: relative; }
+    .icon-btn:hover { background: #e6f2f6; border-color: #b9d2dc; }
+    .primary-btn { background: var(--sidebar-bg); color: #fff; border: none; padding: 9px 16px; border-radius: 999px; font-family: inherit; font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: all var(--transition); box-shadow: 0 3px 10px rgba(27,67,83,0.18); }
+    .primary-btn:hover { background: #12323f; transform: translateY(-1px); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .secondary-btn { background: #eaf3f6; color: var(--text-main); border: 1px solid #cfe0e7; padding: 8px 15px; border-radius: 999px; font-family: inherit; font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all var(--transition); }
+    .secondary-btn:hover { background: #dcebf1; }
+    .content-viewport { flex: 1; overflow-y: auto; padding: 20px 24px 26px; }
+    .view-section { display: none; animation: fadeIn 0.2s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .dashboard-layout { display: grid; grid-template-columns: 1fr 310px; gap: 18px; align-items: start; }
+    .dash-left-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .section-label { font-size: 0.86rem; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 14px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-card); transition: transform var(--transition), box-shadow var(--transition); min-width: 0; }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(24,63,79,0.08); }
+    .kpi-card.highlight-warm { background: var(--accent-orange-soft); border-color: var(--accent-orange-border); }
+    .kpi-icon { width: 42px; height: 42px; border-radius: 11px; background: #e8f4f2; color: var(--accent-green); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .kpi-card.highlight-warm .kpi-icon { background: #f7dfd0; color: #b86234; }
+    .kpi-icon svg { width: 20px; height: 20px; }
+    .kpi-info { min-width: 0; }
+    .kpi-value { font-size: 1.18rem; font-weight: 700; color: var(--text-main); line-height: 1.15; }
+    .kpi-label { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mid-row { display: grid; grid-template-columns: 215px 1fr; gap: 16px; }
+    .panel-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow-card); position: relative; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .panel-title { font-size: 0.88rem; font-weight: 600; color: var(--text-main); }
+    .users-count-card { display: flex; flex-direction: column; justify-content: space-between; }
+    .users-card-body { margin-top: 6px; }
+    .users-icon-box { width: 46px; height: 46px; border-radius: 10px; background: #e3f1f5; color: var(--accent-teal); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; border: 1px solid #cde0e7; }
+    .users-big-num { font-size: 1.3rem; font-weight: 700; color: var(--text-main); }
+    .users-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+    .donut-panel-body { display: flex; align-items: center; justify-content: space-around; gap: 18px; padding: 4px 6px; }
+    .donut-wrap { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+    .donut-wrap svg { width: 100%; height: 100%; }
+    .donut-center-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; color: var(--text-muted); pointer-events: none; }
+    .donut-center-text strong { font-size: 0.95rem; color: var(--text-main); }
+    .donut-legend { display: flex; flex-direction: column; gap: 12px; font-size: 0.8rem; }
+    .legend-item { display: flex; align-items: center; gap: 10px; color: var(--text-main); font-weight: 500; }
+    .legend-swatch { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
+    .chart-panel { min-height: 225px; }
+    .area-chart-container { width: 100%; position: relative; padding-top: 6px; }
+    .area-chart-svg { width: 100%; height: 155px; display: block; overflow: visible; }
+    .top-docs-panel { height: 100%; min-height: 515px; display: flex; flex-direction: column; }
+    .top-docs-list { display: flex; flex-direction: column; gap: 13px; margin-top: 8px; flex: 1; justify-content: space-between; }
+    .bar-row { display: grid; grid-template-columns: 112px 1fr 42px; align-items: center; gap: 10px; font-size: 0.78rem; }
+    .bar-name { color: var(--text-main); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { height: 9px; background: #e6eff3; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent-teal); border-radius: 999px; transition: width 0.5s ease; }
+    .bar-val { text-align: right; color: var(--text-muted); font-weight: 600; font-size: 0.74rem; }
+
+    .page-header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .page-title { font-size: 1.15rem; font-weight: 700; color: var(--text-main); }
+    .page-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; padding: 12px 14px; border-radius: var(--radius-lg); border: 1px solid var(--card-border); }
+    .filter-bar input, .filter-bar select { padding: 8px 12px; border-radius: 9px; border: 1px solid #cfe0e7; background: #fafdfe; font-family: inherit; font-size: 0.82rem; color: var(--text-main); outline: none; }
+    .filter-bar input:focus, .filter-bar select:focus { border-color: var(--accent-teal); }
+    .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 16px; }
+    .doc-card { background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 10px; transition: transform var(--transition), box-shadow var(--transition); }
+    .doc-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(24,63,79,0.08); }
+    .doc-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .doc-type-icon { width: 40px; height: 40px; border-radius: 10px; background: #e8f4f7; color: var(--accent-teal); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.69rem; font-weight: 600; }
+    .badge-public { background: #e2f3eb; color: #266350; }
+    .badge-restricted { background: #fdf0e5; color: #b55d2c; }
+    .badge-version { background: #e6f0f5; color: #2b5869; }
+    .doc-title { font-size: 0.95rem; font-weight: 700; color: var(--text-main); line-height: 1.3; }
+    .doc-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .doc-meta { font-size: 0.73rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid #edf4f7; }
+    .doc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+    .doc-actions button { flex: 1; min-width: 72px; padding: 6px 8px; font-size: 0.73rem; border-radius: 8px; border: 1px solid #d2e2e9; background: #f5fafc; color: var(--text-main); font-weight: 600; cursor: pointer; transition: all var(--transition); }
+    .doc-actions button:hover { background: #e3f0f5; }
+    .doc-actions button.del-btn:hover { background: #fce8e2; color: #b53d21; border-color: #efc2b6; }
+    .empty-state { grid-column: 1 / -1; text-align: center; padding: 36px; background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-lg); }
+    .empty-state .empty-title { font-weight: 700; margin-bottom: 6px; }
+    .empty-state .empty-sub { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px; }
+
+    .profile-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+    .profile-avatar-card { background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 26px 20px; text-align: center; box-shadow: var(--shadow-card); }
+    .profile-big-avatar-wrap { width: 132px; height: 132px; border-radius: 50%; margin: 0 auto 16px; padding: 4px; background: linear-gradient(135deg, var(--sidebar-bg), #8bb4c4); position: relative; overflow: hidden; }
+    .profile-big-avatar-wrap img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #fff; display: block; }
+    .avatar-upload-controls { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .file-upload-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1.5px dashed #9bbcc9; background: #f3f9fb; color: var(--text-main); font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all var(--transition); }
+    .file-upload-label:hover { background: #e5f3f7; border-color: var(--accent-teal); }
+    .profile-form-card { background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow-card); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.78rem; font-weight: 600; color: var(--text-main); }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #cfe0e7; background: #fafdfe; font-family: inherit; font-size: 0.84rem; color: var(--text-main); outline: none; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent-teal); box-shadow: 0 0 0 3px rgba(72,118,135,0.1); }
+    .form-group input[type="color"] { padding: 4px; height: 42px; cursor: pointer; }
+    .user-checklist { max-height: 165px; overflow-y: auto; border: 1px solid #cfe0e7; border-radius: 10px; padding: 8px; background: #fafdfe; display: flex; flex-direction: column; gap: 6px; }
+    .user-check-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 0.81rem; transition: background var(--transition); }
+    .user-check-item:hover { background: #e9f4f8; }
+    .user-check-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--sidebar-bg); }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .data-table th { text-align: left; padding: 10px 8px; color: var(--text-muted); border-bottom: 1px solid #dce8ed; font-weight: 600; white-space: nowrap; }
+    .data-table td { padding: 10px 8px; border-bottom: 1px solid #edf4f7; vertical-align: middle; }
+    .data-table tr:hover td { background: #f7fbfd; }
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .admin-tab-btn { border: 1px solid #cfe0e7; background: #fff; color: var(--text-muted); padding: 8px 14px; border-radius: 999px; font-family: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all var(--transition); }
+    .admin-tab-btn:hover { background: #eaf3f6; color: var(--text-main); }
+    .admin-tab-btn.active { background: var(--sidebar-bg); color: #fff; border-color: var(--sidebar-bg); }
+    .admin-tab-content { display: none; }
+    .admin-tab-content.active { display: block; }
+    .status-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 0.69rem; font-weight: 600; white-space: nowrap; }
+    .status-active { background: #e2f3eb; color: #266350; }
+    .status-deleted { background: #fdf0e5; color: #b55d2c; }
+    .btn-sm { padding: 5px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid #d2e2e9; background: #f5fafc; color: var(--text-main); font-weight: 600; cursor: pointer; transition: all var(--transition); }
+    .btn-sm:hover { background: #e3f0f5; }
+    .btn-sm.danger { background: #fdf0eb; color: #b84a2a; border-color: #f0c9bc; }
+    .btn-sm.danger:hover { background: #fae1d8; }
+    .btn-sm.grant { background: #e2f3eb; color: #266350; border-color: #bfe3d3; }
+    .btn-sm.grant:hover { background: #d0eddf; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,41,51,0.55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 100; }
+    .modal-backdrop.show { display: flex; }
+    .modal-box { background: #fff; width: 100%; max-width: 580px; max-height: 90vh; border-radius: 18px; box-shadow: 0 20px 50px rgba(10,30,40,0.3); display: flex; flex-direction: column; overflow: hidden; animation: popIn 0.2s ease; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid #e6f0f4; display: flex; align-items: center; justify-content: space-between; background: #f7fbfd; }
+    .modal-header h3 { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+    .modal-close { background: transparent; border: none; font-size: 1.3rem; color: var(--text-muted); cursor: pointer; line-height: 1; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; }
+    .modal-footer { padding: 14px 20px; border-top: 1px solid #e6f0f4; display: flex; justify-content: flex-end; gap: 10px; background: #fafdfe; }
+
+    .auth-overlay { position: fixed; inset: 0; background: linear-gradient(135deg, #183f4f 0%, #2b5d70 100%); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 200; }
+    .auth-overlay.hidden { display: none; }
+    .auth-card { background: #fff; width: 100%; max-width: 420px; border-radius: 20px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); }
+    .auth-logo { text-align: center; margin-bottom: 18px; }
+    .auth-logo h2 { font-size: 1.35rem; color: var(--text-main); }
+    .auth-logo p { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #eef5f8; border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+    .auth-tabs button { border: none; background: transparent; padding: 8px; border-radius: 8px; font-family: inherit; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .auth-tabs button.active { background: #fff; color: var(--text-main); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .auth-message { font-size: 0.8rem; margin-top: 12px; text-align: center; min-height: 18px; }
+    .auth-message.error { color: #b5462a; }
+    .auth-message.success { color: #286654; }
+
+    .toast-container { position: fixed; bottom: 22px; right: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 300; }
+    .toast { background: #183f4f; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; animation: slideUp 0.2s ease; max-width: 340px; }
+    .toast.success { background: #286654; }
+    .toast.error { background: #b5462a; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 1120px) {
+      .dashboard-layout { grid-template-columns: 1fr; }
+      .top-docs-panel { min-height: auto; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 860px) {
+      body { padding: 0; }
+      .app-frame { border-radius: 0; border: none; min-height: 100vh; max-height: none; }
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); box-shadow: 10px 0 30px rgba(0,0,0,0.25); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: inline-flex; }
+      .mid-row { grid-template-columns: 1fr; }
+      .profile-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 12px 14px; }
+      .content-viewport { padding: 14px; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .welcome-title { font-size: 1rem; }
+      .topbar-center { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="authOverlay" class="auth-overlay">
+    <div class="auth-card" id="configCard" style="display:none;">
+      <div class="auth-logo">
+        <h2>Supabase Not Configured</h2>
+        <p>Open this HTML file and set <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in the script constants at the bottom. Then reload.</p>
+      </div>
+    </div>
+
+    <div class="auth-card" id="authCard">
+      <div class="auth-logo">
+        <h2 id="authBrandName">DONAB FILING</h2>
+        <p>Drawing &amp; Document Management System</p>
+      </div>
+      <div class="auth-tabs">
+        <button id="tabLogin" class="active" type="button" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tabSignup" type="button" onclick="switchAuthTab('signup')">Create Account</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group" id="authNameGroup" style="display:none;">
+          <label>Full Name</label>
+          <input type="text" id="authFullName" placeholder="e.g. Nirmal Kumar P" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="authEmail" required placeholder="name@company.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="authPassword" required placeholder="Minimum 6 characters" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="primary-btn" id="authSubmitBtn" style="width:100%; justify-content:center; padding:11px; margin-top:6px;">
+          <span id="authSubmitText">Sign In</span>
+        </button>
+        <div id="authMessage" class="auth-message"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-frame">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand" id="brandName">DONAB FILINGS</div>
+      <div class="sidebar-profile" onclick="switchView('profile')" title="Open Profile Page">
+        <div class="avatar-ring">
+          <img id="sidebarAvatar" src="" alt="User Avatar" />
+        </div>
+        <div class="sidebar-user-name" id="sidebarName">—</div>
+        <div class="sidebar-user-email" id="sidebarEmail">—</div>
+      </div>
+
+      <ul class="nav-list">
+        <li class="nav-item">
+          <button class="active" data-view="dashboard" onclick="switchView('dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+          </button>
+        </li>
+        <li class="nav-item">
+          <button data-view="documents" onclick="switchView('documents')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+            Documents
+          </button>
+        </li>
+        <li class="nav-item">
+          <button data-view="versions" onclick="switchView('versions')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+            Versions
+          </button>
+        </li>
+        <li class="nav-item">
+          <button data-view="access" onclick="switchView('access')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Access Control
+          </button>
+        </li>
+        <li class="nav-item">
+          <button data-view="reports" onclick="switchView('reports')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            Reporting
+          </button>
+        </li>
+        <li class="nav-item">
+          <button data-view="profile" onclick="switchView('profile')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            My Profile
+          </button>
+        </li>
+        <li class="nav-item" id="navAdminItem" style="display:none;">
+          <button data-view="admin" onclick="switchView('admin')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Admin Panel
+          </button>
+        </li>
+        <li class="nav-item">
+          <button data-view="settings" onclick="switchView('settings')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            Settings
+          </button>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <button class="logout-btn" onclick="handleLogout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="welcome-title" id="welcomeText">Welcome !</div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="global-search-box">
+            <input type="text" id="globalSearchInput" placeholder="Search documents, versions, categories..." oninput="handleGlobalSearch(this.value)" onfocus="handleGlobalSearch(this.value)" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <div id="searchDropdown" class="search-results-dropdown"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="primary-btn" onclick="openUploadModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload
+          </button>
+          <button class="icon-btn" onclick="refreshData(true)" title="Refresh from Supabase">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+          </button>
+          <button class="icon-btn" onclick="switchView('profile')" title="My Profile">
+            <img id="topbarAvatar" src="" alt="Avatar" style="width:100%; height:100%; border-radius:50%; object-fit:cover;" />
+          </button>
+        </div>
+      </header>
+
+      <main class="content-viewport">
+
+        <section id="view-dashboard" class="view-section active">
+          <div class="dashboard-layout">
+            <div class="dash-left-col">
+              <div>
+                <div class="section-label">Over View</div>
+                <div class="kpi-grid">
+                  <div class="kpi-card">
+                    <div class="kpi-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                      <div class="kpi-value" id="kpiTotalDocs">0</div>
+                      <div class="kpi-label">Total Documents</div>
+                    </div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                      <div class="kpi-value" id="kpiTotalVersions">0</div>
+                      <div class="kpi-label">Version Updates</div>
+                    </div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                      <div class="kpi-value" id="kpiTotalViews">0</div>
+                      <div class="kpi-label">Total Views</div>
+                    </div>
+                  </div>
+                  <div class="kpi-card highlight-warm">
+                    <div class="kpi-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                      <div class="kpi-value" id="kpiRestricted">0</div>
+                      <div class="kpi-label">Restricted Docs</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mid-row">
+                <div class="panel-card users-count-card">
+                  <div class="panel-header">
+                    <span class="panel-title">No of users</span>
+                    <span style="color:var(--text-muted); font-weight:700;">⋮</span>
+                  </div>
+                  <div class="users-card-body">
+                    <div class="users-icon-box">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                    </div>
+                    <div class="users-big-num" id="kpiTotalUsers">0</div>
+                    <div class="users-sub">Registered Profiles</div>
+                  </div>
+                </div>
+
+                <div class="panel-card">
+                  <div class="panel-header">
+                    <span class="panel-title">Document Visibility</span>
+                  </div>
+                  <div class="donut-panel-body">
+                    <div class="donut-wrap">
+                      <svg viewBox="0 0 42 42">
+                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e6eff3" stroke-width="5.5"></circle>
+                        <circle id="donutPublicCircle" cx="21" cy="21" r="15.915" fill="transparent" stroke="#487687" stroke-width="5.5" stroke-dasharray="0 100" stroke-dashoffset="25"></circle>
+                        <circle id="donutRestrictedCircle" cx="21" cy="21" r="15.915" fill="transparent" stroke="#9bb9c4" stroke-width="5.5" stroke-dasharray="0 100" stroke-dashoffset="25"></circle>
+                      </svg>
+                      <div class="donut-center-text">
+                        <strong id="donutCenterPct">0%</strong>
+                        <span>Public</span>
+                      </div>
+                    </div>
+                    <div class="donut-legend">
+                      <div class="legend-item">
+                        <span class="legend-swatch" style="background:#9bb9c4;"></span>
+                        Restricted
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-swatch" style="background:#487687;"></span>
+                        Public Documents
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-card chart-panel">
+                <div class="panel-header">
+                  <span class="panel-title">Uploads vs Versions</span>
+                  <span style="font-size:0.76rem; color:var(--text-muted); font-weight:500;">Last 6 months</span>
+                </div>
+                <div class="area-chart-container">
+                  <svg id="activityChartSvg" class="area-chart-svg" viewBox="0 0 600 155" preserveAspectRatio="none"></svg>
+                  <div style="display:flex; gap:14px; font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+                    <span><span class="legend-swatch" style="display:inline-block;width:10px;height:10px;background:#397463;border-radius:2px;vertical-align:middle;"></span> Documents uploaded</span>
+                    <span><span class="legend-swatch" style="display:inline-block;width:10px;height:10px;background:#d98a5c;border-radius:2px;vertical-align:middle;"></span> Versions added</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card top-docs-panel">
+              <div class="panel-header">
+                <span class="panel-title">Top 10 Documents by Views</span>
+              </div>
+              <div class="top-docs-list" id="topDocsChartList">
+                <div style="font-size:0.8rem; color:var(--text-muted); padding:12px 0;">No documents yet.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-documents" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">Document Library</div>
+              <div class="page-subtitle">Search, filter, version-control and manage access for drawings &amp; files</div>
+            </div>
+            <button class="primary-btn" onclick="openUploadModal()">+ Upload Document</button>
+          </div>
+
+          <div class="filter-bar">
+            <input type="text" id="docFilterSearch" placeholder="Search by title, version, owner..." oninput="renderDocumentsView()" style="flex:2; min-width:180px;" />
+            <select id="docFilterCategory" onchange="renderDocumentsView()">
+              <option value="all">All Categories</option>
+              <option value="Drawing">Drawing / CAD</option>
+              <option value="Specification">Specification</option>
+              <option value="Contract">Contract / Legal</option>
+              <option value="Report">Report</option>
+              <option value="General">General</option>
+            </select>
+            <select id="docFilterAccess" onchange="renderDocumentsView()">
+              <option value="all">All Visibility</option>
+              <option value="public">Public (All Users)</option>
+              <option value="restricted">Restricted / Selected Users</option>
+              <option value="mine">My Uploads</option>
+            </select>
+          </div>
+
+          <div id="documentsGrid" class="doc-grid"></div>
+        </section>
+
+        <section id="view-versions" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">Version Control History</div>
+              <div class="page-subtitle">Audit trail of every uploaded revision across all visible documents</div>
+            </div>
+          </div>
+          <div class="panel-card" style="overflow-x:auto;">
+            <table class="data-table" id="versionsTable">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Version</th>
+                  <th>File Name</th>
+                  <th>Change Notes</th>
+                  <th>Uploaded By</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="versionsTableBody">
+                <tr><td colspan="6" style="padding:18px; text-align:center; color:var(--text-muted);">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="view-access" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">Access Control &amp; Permissions</div>
+              <div class="page-subtitle">Control which users can see or download specific documents</div>
+            </div>
+          </div>
+          <div class="panel-card" style="overflow-x:auto;">
+            <table class="data-table" id="accessTable">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Owner</th>
+                  <th>Visibility</th>
+                  <th>Allowed Users</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="accessTableBody">
+                <tr><td colspan="5" style="padding:18px; text-align:center; color:var(--text-muted);">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="view-reports" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">Reporting &amp; Analytics</div>
+              <div class="page-subtitle">Storage distribution and team document activity</div>
+            </div>
+          </div>
+          <div class="kpi-grid" style="margin-bottom:18px;">
+            <div class="kpi-card">
+              <div class="kpi-info">
+                <div class="kpi-value" id="reportTotalDocs">0</div>
+                <div class="kpi-label">Accessible Documents</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-info">
+                <div class="kpi-value" id="reportPublicDocs">0</div>
+                <div class="kpi-label">Public Documents</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-info">
+                <div class="kpi-value" id="reportRestrictedDocs">0</div>
+                <div class="kpi-label">Restricted Documents</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-info">
+                <div class="kpi-value" id="reportTotalVersions">0</div>
+                <div class="kpi-label">Total Versions Stored</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-title" style="margin-bottom:12px;">Documents by Category</div>
+            <div id="categoryReportBars" style="display:flex; flex-direction:column; gap:12px;">
+              <div style="font-size:0.8rem; color:var(--text-muted);">No data yet.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-profile" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">My Profile</div>
+              <div class="page-subtitle">Update your profile picture, personal details, and role</div>
+            </div>
+          </div>
+
+          <div class="profile-grid">
+            <div class="profile-avatar-card">
+              <div class="profile-big-avatar-wrap">
+                <img id="profilePageAvatar" src="" alt="Profile Picture" />
+              </div>
+              <div style="font-weight:700; font-size:1rem;" id="profileCardName">—</div>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;" id="profileCardEmail">—</div>
+
+              <div class="avatar-upload-controls">
+                <label class="file-upload-label" for="avatarFileInput">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  Choose Profile Photo
+                </label>
+                <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarFileSelected(event)" />
+
+                <button class="primary-btn" id="saveAvatarBtn" style="justify-content:center;" onclick="saveProfilePicture()">
+                  Save Profile Picture
+                </button>
+                <div style="font-size:0.72rem; color:var(--text-muted);" id="avatarSaveStatus">
+                  Select an image and click Save to persist to Supabase Storage.
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-form-card">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Full Name</label>
+                  <input type="text" id="profileInputName" placeholder="Your full name" />
+                </div>
+                <div class="form-group">
+                  <label>Contact Email</label>
+                  <input type="email" id="profileInputEmail" placeholder="name@company.com" />
+                </div>
+                <div class="form-group">
+                  <label>Role / Department</label>
+                  <select id="profileInputRole">
+                    <option value="Admin">Admin</option>
+                    <option value="Project Manager">Project Manager</option>
+                    <option value="Engineer">Engineer</option>
+                    <option value="Reviewer">Reviewer</option>
+                    <option value="Viewer">Viewer</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Phone / Extension</label>
+                  <input type="text" id="profileInputPhone" placeholder="+1 555 0192" />
+                </div>
+                <div class="form-group full">
+                  <label>Bio / Notes</label>
+                  <textarea id="profileInputBio" rows="3" placeholder="Short bio or team responsibilities..."></textarea>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+                <button class="primary-btn" onclick="saveProfileDetails()">Save Profile Details</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-admin" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">Admin Control Panel</div>
+              <div class="page-subtitle">Full visibility of all documents, user administration, audit trails, and app redesign</div>
+            </div>
+          </div>
+
+          <div class="admin-tabs">
+            <button class="admin-tab-btn active" data-tab="docs" onclick="switchAdminTab('docs')">All Documents</button>
+            <button class="admin-tab-btn" data-tab="deleted" onclick="switchAdminTab('deleted')">Deleted by Users</button>
+            <button class="admin-tab-btn" data-tab="users" onclick="switchAdminTab('users')">Users &amp; Admin Rights</button>
+            <button class="admin-tab-btn" data-tab="audit" onclick="switchAdminTab('audit')">Audit Trail</button>
+            <button class="admin-tab-btn" data-tab="redesign" onclick="switchAdminTab('redesign')">App Redesign</button>
+          </div>
+
+          <div id="adminTab-docs" class="admin-tab-content active">
+            <div class="filter-bar">
+              <input type="text" id="adminDocsSearch" placeholder="Search all documents (title, owner, category, version)..." oninput="renderAdminDocsTab()" style="flex:1; min-width:200px;" />
+            </div>
+            <div id="adminDocsTableWrap">
+              <div class="panel-card" style="text-align:center; color:var(--text-muted);">Loading…</div>
+            </div>
+          </div>
+
+          <div id="adminTab-deleted" class="admin-tab-content">
+            <div id="adminDeletedWrap">
+              <div class="panel-card" style="text-align:center; color:var(--text-muted);">Loading…</div>
+            </div>
+          </div>
+
+          <div id="adminTab-users" class="admin-tab-content">
+            <div id="adminUsersWrap">
+              <div class="panel-card" style="text-align:center; color:var(--text-muted);">Loading…</div>
+            </div>
+          </div>
+
+          <div id="adminTab-audit" class="admin-tab-content">
+            <div id="adminAuditWrap">
+              <div class="panel-card" style="text-align:center; color:var(--text-muted);">Loading…</div>
+            </div>
+          </div>
+
+          <div id="adminTab-redesign" class="admin-tab-content">
+            <div class="panel-card">
+              <div class="panel-title" style="margin-bottom:12px;">Application Redesign</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>App Name</label>
+                  <input type="text" id="rsAppName" placeholder="DONAB DOCS" />
+                </div>
+                <div class="form-group">
+                  <label>Main Background</label>
+                  <input type="color" id="rsMainBg" />
+                </div>
+                <div class="form-group">
+                  <label>Sidebar Background</label>
+                  <input type="color" id="rsSidebarBg" />
+                </div>
+                <div class="form-group">
+                  <label>Sidebar Dark</label>
+                  <input type="color" id="rsSidebarDark" />
+                </div>
+                <div class="form-group">
+                  <label>Accent Teal</label>
+                  <input type="color" id="rsAccentTeal" />
+                </div>
+                <div class="form-group">
+                  <label>Accent Green</label>
+                  <input type="color" id="rsAccentGreen" />
+                </div>
+                <div class="form-group">
+                  <label>Accent Orange</label>
+                  <input type="color" id="rsAccentOrange" />
+                </div>
+              </div>
+              <button class="primary-btn" onclick="saveRedesignSettings()">Save Redesign</button>
+              <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">Changes are stored in Supabase <code>app_settings</code> and apply to all users instantly on their next load/refresh.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-settings" class="view-section">
+          <div class="page-header-row">
+            <div>
+              <div class="page-title">Settings</div>
+              <div class="page-subtitle">Personal preferences for this browser</div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="form-group">
+              <label>Default Upload Visibility</label>
+              <select id="settingDefaultVisibility" onchange="saveDefaultVisibilityPref()">
+                <option value="public">Public — All users can view</option>
+                <option value="restricted">Restricted — Selected users only</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Signed in as</label>
+              <input type="text" id="settingsAccountDisplay" disabled />
+            </div>
+            <button class="secondary-btn" onclick="switchView('profile')">Go to My Profile</button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <div id="uploadModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Upload New Document / Drawing</h3>
+        <button class="modal-close" onclick="closeModal('uploadModal')">&times;</button>
+      </div>
+      <form id="uploadForm" onsubmit="handleDocumentUpload(event)">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Document Name *</label>
+              <input type="text" id="uploadTitle" required placeholder="e.g. Structural Floor Plan — Level 2" />
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select id="uploadCategory">
+                <option value="Drawing">Drawing / CAD</option>
+                <option value="Specification">Specification</option>
+                <option value="Contract">Contract / Legal</option>
+                <option value="Report">Report</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Version *</label>
+              <input type="text" id="uploadVersion" required value="v1.0" placeholder="e.g. v1.0" />
+            </div>
+            <div class="form-group full">
+              <label>Description / Revision Notes</label>
+              <textarea id="uploadDescription" rows="2" placeholder="Enter details about this drawing or document..."></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Select File *</label>
+              <input type="file" id="uploadFileInput" required />
+            </div>
+            <div class="form-group full">
+              <label>Who Can See This Document? (Access Control)</label>
+              <select id="uploadVisibility" onchange="toggleAllowedUsersSection()">
+                <option value="public">Public — All Users Can View &amp; Download</option>
+                <option value="restricted">Restricted — Only Selected Users Below</option>
+              </select>
+            </div>
+            <div class="form-group full" id="allowedUsersGroup" style="display:none;">
+              <label>Select Users Allowed to View</label>
+              <div class="user-checklist" id="uploadUserChecklist"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" onclick="closeModal('uploadModal')">Cancel</button>
+          <button type="submit" class="primary-btn" id="uploadSubmitBtn">Upload Document</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="versionModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Upload New Version</h3>
+        <button class="modal-close" onclick="closeModal('versionModal')">&times;</button>
+      </div>
+      <form onsubmit="handleNewVersionSubmit(event)">
+        <div class="modal-body">
+          <input type="hidden" id="versionDocId" />
+          <div class="form-group">
+            <label>Document</label>
+            <input type="text" id="versionDocTitle" disabled />
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>New Version Tag *</label>
+              <input type="text" id="newVersionTag" required placeholder="e.g. v1.1 or v2.0" />
+            </div>
+            <div class="form-group">
+              <label>Select Updated File *</label>
+              <input type="file" id="newVersionFileInput" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Change Notes</label>
+            <textarea id="newVersionNotes" rows="2" placeholder="What changed in this revision?"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" onclick="closeModal('versionModal')">Cancel</button>
+          <button type="submit" class="primary-btn" id="versionSubmitBtn">Save New Version</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="accessModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Manage Document Access</h3>
+        <button class="modal-close" onclick="closeModal('accessModal')">&times;</button>
+      </div>
+      <form onsubmit="handleSaveAccessChange(event)">
+        <div class="modal-body">
+          <input type="hidden" id="accessDocId" />
+          <div class="form-group">
+            <label>Document Title</label>
+            <input type="text" id="accessDocTitle" disabled />
+          </div>
+          <div class="form-group">
+            <label>Visibility</label>
+            <select id="accessVisibilitySelect" onchange="toggleAccessModalUsers()">
+              <option value="public">Public (All Users)</option>
+              <option value="restricted">Restricted (Selected Users Only)</option>
+            </select>
+          </div>
+          <div class="form-group" id="accessModalUsersGroup">
+            <label>Allowed Users</label>
+            <div class="user-checklist" id="accessModalUserChecklist"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" onclick="closeModal('accessModal')">Cancel</button>
+          <button type="submit" class="primary-btn">Update Access</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://bkxrrkufymeanmreubcz.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_QzFtQ_6Ezg9dP6QgyjLzqw_QUFqllJD';
+    const ADMIN_EMAILS = ['timounique4@gmail.com'];
+
+    let sb = null;
+
+    const state = {
+      user: null,
+      isAdmin: false,
+      documents: [],
+      versions: [],
+      users: [],
+      auditLogs: [],
+      settings: {},
+      _loadedFor: null,
+      _authLoading: false,
+      pendingAvatarFile: null,
+      pendingAvatarPreview: null
+    };
+
+    let authMode = 'login';
+    let adminTab = 'docs';
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+    function formatDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '—';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+    function fallbackAvatar(nameOrEmail) {
+      return 'https://ui-avatars.com/api/?background=487687&color=fff&name=' +
+        encodeURIComponent(nameOrEmail || 'User');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('show');
+    }
+    function safeFileKey(name) {
+      return String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.addEventListener('click', (e) => {
+        const box = document.querySelector('.global-search-box');
+        const dd = document.getElementById('searchDropdown');
+        if (box && dd && !box.contains(e.target)) dd.classList.remove('show');
+      });
+
+      if (!window.supabase ||
+          !SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT_REF') ||
+          !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')) {
+        document.getElementById('authOverlay').classList.remove('hidden');
+        document.getElementById('configCard').style.display = 'block';
+        document.getElementById('authCard').style.display = 'none';
+        return;
+      }
+
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') handleSignedOut();
+        else if (session && session.user) setTimeout(() => handleSignedIn(session.user), 0);
+      });
+    });
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabSignup').classList.toggle('active', mode === 'signup');
+      document.getElementById('authNameGroup').style.display = mode === 'signup' ? 'flex' : 'none';
+      document.getElementById('authSubmitText').textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
+      setAuthMessage('');
+    }
+    function setAuthMessage(msg, type) {
+      const el = document.getElementById('authMessage');
+      el.textContent = msg || '';
+      el.className = 'auth-message' + (type ? ' ' + type : '');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const fullName = document.getElementById('authFullName').value.trim();
+
+      setAuthMessage('');
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await sb.auth.signUp({
+            email, password,
+            options: { data: { full_name: fullName || email.split('@')[0] } }
+          });
+          if (error) throw error;
+          if (data.session && data.user) {
+            await handleSignedIn(data.user);
+          } else {
+            const { data: sdata, error: serr } = await sb.auth.signInWithPassword({ email, password });
+            if (serr) setAuthMessage('Account created. Check your email to confirm, then sign in.', 'success');
+            else if (sdata.user) await handleSignedIn(sdata.user);
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (data.user) await handleSignedIn(data.user);
+        }
+      } catch (err) {
+        setAuthMessage(err.message || 'Authentication failed.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleSignedIn(authUser) {
+      if (state._authLoading) return;
+      if (state.user && state.user.id === authUser.id && state._loadedFor === authUser.id) return;
+      state._authLoading = true;
+
+      try {
+        let profile = null;
+        const { data: existing } = await sb.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
+        if (existing) {
+          profile = existing;
+        } else {
+          const emailLower = (authUser.email || '').toLowerCase();
+          const fallback = {
+            id: authUser.id,
+            full_name: authUser.user_metadata?.full_name || emailLower.split('@')[0],
+            email: authUser.email,
+            avatar_url: fallbackAvatar(authUser.user_metadata?.full_name || emailLower),
+            role: 'Engineer',
+            is_admin: ADMIN_EMAILS.includes(emailLower)
+          };
+          const { data: inserted, error: insErr } = await sb.from('profiles').upsert(fallback).select().single();
+          if (insErr) throw insErr;
+          profile = inserted;
+        }
+
+        const emailLower = (profile.email || '').toLowerCase();
+        if (ADMIN_EMAILS.includes(emailLower) && !profile.is_admin) {
+          await sb.from('profiles').update({ is_admin: true }).eq('id', profile.id);
+          profile.is_admin = true;
+        }
+
+        state.user = profile;
+        state.isAdmin = ADMIN_EMAILS.includes(emailLower) || !!profile.is_admin;
+        state._loadedFor = authUser.id;
+
+        document.getElementById('authOverlay').classList.add('hidden');
+        await logAudit('auth.login', 'user', profile.id, profile.full_name || profile.email, 'Signed in');
+        await refreshData(true);
+      } catch (err) {
+        showToast('Sign-in failed: ' + (err.message || err), 'error');
+      } finally {
+        state._authLoading = false;
+      }
+    }
+
+    function handleSignedOut() {
+      state.user = null; state.isAdmin = false;
+      state.documents = []; state.versions = []; state.users = [];
+      state.auditLogs = []; state.settings = {};
+      state._loadedFor = null;
+      state.pendingAvatarFile = null; state.pendingAvatarPreview = null;
+
+      document.getElementById('navAdminItem').style.display = 'none';
+      document.getElementById('authOverlay').classList.remove('hidden');
+      document.getElementById('configCard').style.display = 'none';
+      document.getElementById('authCard').style.display = 'block';
+      document.getElementById('authForm').reset();
+      setAuthMessage('');
+      switchAuthTab('login');
+    }
+
+    async function handleLogout() {
+      try { await sb.auth.signOut(); } catch (e) { console.warn(e); }
+      handleSignedOut();
+    }
+
+    async function logAudit(action, targetType, targetId, targetTitle, details) {
+      if (!sb || !state.user) return;
+      const row = {
+        user_id: state.user.id,
+        user_name: state.user.full_name || state.user.email,
+        user_email: state.user.email,
+        action, target_type: targetType || null,
+        target_id: targetId ? String(targetId) : null,
+        target_title: targetTitle || null,
+        details: details || null
+      };
+      try { await sb.from('audit_logs').insert(row); }
+      catch (e) { console.warn('Audit log insert failed:', e); }
+    }
+
+    async function refreshData(silent = false) {
+      if (!sb || !state.user) return;
+      try {
+        const { data: profiles, error: pErr } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
+        if (pErr) throw pErr;
+        state.users = profiles || [];
+
+        const me = state.users.find(u => u.id === state.user.id);
+        if (me) {
+          state.user = Object.assign({}, state.user, me);
+          const emailLower = (state.user.email || '').toLowerCase();
+          state.isAdmin = ADMIN_EMAILS.includes(emailLower) || !!me.is_admin;
+        }
+
+        let docQuery = sb.from('documents').select('*').order('updated_at', { ascending: false });
+        if (!state.isAdmin) docQuery = docQuery.eq('deleted_by_user', false);
+        const { data: docs, error: dErr } = await docQuery;
+        if (dErr) throw dErr;
+        state.documents = docs || [];
+
+        const { data: vers, error: vErr } = await sb.from('document_versions').select('*').order('created_at', { ascending: false });
+        if (vErr) throw vErr;
+        state.versions = vers || [];
+
+        if (state.isAdmin) {
+          const { data: logs } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(250);
+          state.auditLogs = logs || [];
+        } else {
+          state.auditLogs = [];
+        }
+
+        const { data: settingsRows } = await sb.from('app_settings').select('*').eq('id', 'singleton');
+        state.settings = (settingsRows && settingsRows[0]) || {};
+        applySettings(state.settings);
+
+        renderAll();
+        if (!silent) showToast('Data refreshed from Supabase.', 'success');
+      } catch (err) {
+        showToast('Failed to load data: ' + (err.message || err), 'error');
+      }
+    }
+
+    function applySettings(s) {
+      if (!s) return;
+      const root = document.documentElement.style;
+      if (s.main_bg) root.setProperty('--main-bg', s.main_bg);
+      if (s.sidebar_bg) root.setProperty('--sidebar-bg', s.sidebar_bg);
+      if (s.sidebar_bg_dark) root.setProperty('--sidebar-bg-dark', s.sidebar_bg_dark);
+      if (s.accent_teal) root.setProperty('--accent-teal', s.accent_teal);
+      if (s.accent_green) root.setProperty('--accent-green', s.accent_green);
+      if (s.accent_orange) root.setProperty('--accent-orange', s.accent_orange);
+      if (s.app_name) {
+        document.title = s.app_name + ' — Document Management';
+        const b = document.getElementById('brandName'); if (b) b.textContent = s.app_name;
+        const a = document.getElementById('authBrandName'); if (a) a.textContent = s.app_name;
+      }
+    }
+
+    function canUserSeeDocument(doc, user) {
+      if (!user) return false;
+      if (doc.owner_id === user.id || doc.owner_email === user.email) return true;
+      if (doc.visibility === 'public') return true;
+      const allowed = Array.isArray(doc.allowed_users) ? doc.allowed_users : [];
+      return allowed.includes(user.id) || allowed.includes(user.email);
+    }
+    function getVisibleDocuments() {
+      const u = state.user;
+      if (!u) return [];
+      if (state.isAdmin) return state.documents.filter(d => !d.deleted_by_user);
+      return state.documents.filter(d => !d.deleted_by_user && canUserSeeDocument(d, u));
+    }
+    function canManageDocument(doc) {
+      if (!doc || !state.user) return false;
+      return state.isAdmin || doc.owner_id === state.user.id || doc.owner_email === state.user.email;
+    }
+
+    function switchView(viewName) {
+      if (viewName === 'admin' && !state.isAdmin) {
+        showToast('Admin access required.', 'error');
+        return;
+      }
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-item button').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar) sidebar.classList.remove('open');
+      if (viewName === 'profile') renderProfilePage();
+      if (viewName === 'documents') renderDocumentsView();
+      if (viewName === 'versions') renderVersionsView();
+      if (viewName === 'access') renderAccessView();
+      if (viewName === 'reports') renderReportsView();
+      if (viewName === 'admin') renderAdminPage();
+      if (viewName === 'settings') renderSettingsPage();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function renderAll() {
+      renderUserIdentity();
+      renderDashboard();
+      renderDocumentsView();
+      renderVersionsView();
+      renderAccessView();
+      renderReportsView();
+      renderProfilePage();
+      renderSettingsPage();
+      if (state.isAdmin) renderAdminPage();
+      else {
+        const adminView = document.getElementById('view-admin');
+        if (adminView && adminView.classList.contains('active')) switchView('dashboard');
+      }
+    }
+
+    function renderUserIdentity() {
+      const u = state.user;
+      const navAdmin = document.getElementById('navAdminItem');
+      if (navAdmin) navAdmin.style.display = state.isAdmin ? '' : 'none';
+      if (!u) return;
+      const avatar = u.avatar_url || fallbackAvatar(u.full_name || u.email);
+      const firstName = (u.full_name || 'User').split(' ')[0];
+      document.getElementById('welcomeText').textContent = 'Welcome ' + firstName + ' !';
+      document.getElementById('sidebarName').textContent = u.full_name || 'User';
+      document.getElementById('sidebarEmail').textContent = u.email || '';
+      document.getElementById('sidebarAvatar').src = avatar;
+      document.getElementById('topbarAvatar').src = avatar;
+    }
+
+    function renderDashboard() {
+      const docs = getVisibleDocuments();
+      const visibleIds = new Set(docs.map(d => d.id));
+      const vers = state.versions.filter(v => visibleIds.has(v.document_id));
+      const restricted = docs.filter(d => d.visibility === 'restricted').length;
+      const totalViews = docs.reduce((s, d) => s + (d.views || 0), 0);
+
+      document.getElementById('kpiTotalDocs').textContent = docs.length.toLocaleString();
+      document.getElementById('kpiTotalVersions').textContent = vers.length.toLocaleString();
+      document.getElementById('kpiTotalViews').textContent = totalViews.toLocaleString();
+      document.getElementById('kpiRestricted').textContent = restricted.toLocaleString();
+      document.getElementById('kpiTotalUsers').textContent = state.users.length.toLocaleString();
+
+      const pub = docs.length - restricted;
+      const pubPct = docs.length ? Math.round((pub / docs.length) * 100) : 0;
+      const resPct = docs.length ? 100 - pubPct : 0;
+      document.getElementById('donutCenterPct').textContent = pubPct + '%';
+
+      const c1 = document.getElementById('donutPublicCircle');
+      const c2 = document.getElementById('donutRestrictedCircle');
+      const cs = getComputedStyle(document.documentElement);
+      const teal = (cs.getPropertyValue('--accent-teal') || '#487687').trim();
+
+      if (docs.length) {
+        c1.setAttribute('stroke', teal);
+        c1.setAttribute('stroke-dasharray', pubPct + ' ' + (100 - pubPct));
+        c1.setAttribute('stroke-dashoffset', '25');
+        c2.setAttribute('stroke-dasharray', resPct + ' ' + (100 - resPct));
+        c2.setAttribute('stroke-dashoffset', String(25 - pubPct));
+      } else {
+        c1.setAttribute('stroke-dasharray', '0 100');
+        c2.setAttribute('stroke-dasharray', '0 100');
+      }
+
+      const listEl = document.getElementById('topDocsChartList');
+      const top = [...docs].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 10);
+      if (!top.length) {
+        listEl.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:12px 0;">No documents yet.</div>';
+      } else {
+        const maxV = Math.max(1, ...top.map(d => d.views || 0));
+        listEl.innerHTML = top.map(d => {
+          const pct = Math.max(4, Math.round(((d.views || 0) / maxV) * 100));
+          const label = d.title.length > 16 ? d.title.slice(0, 15) + '…' : d.title;
+          const v = d.views || 0;
+          const val = v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v);
+          return '<div class="bar-row"><div class="bar-name" title="' + escapeHtml(d.title) + '">' + escapeHtml(label) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><div class="bar-val">' + val + '</div></div>';
+        }).join('');
+      }
+      renderActivityChart();
+    }
+
+    function renderActivityChart() {
+      const svg = document.getElementById('activityChartSvg');
+      if (!svg) return;
+      const docs = getVisibleDocuments();
+      const visibleIds = new Set(docs.map(d => d.id));
+      const vers = state.versions.filter(v => visibleIds.has(v.document_id));
+
+      const now = new Date();
+      const months = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push({ label: d.toLocaleString('en-US', { month: 'short' }), y: d.getFullYear(), m: d.getMonth(), docs: 0, vers: 0 });
+      }
+      const bucket = (iso) => {
+        if (!iso) return null;
+        const d = new Date(iso);
+        return months.find(x => x.y === d.getFullYear() && x.m === d.getMonth());
+      };
+      docs.forEach(d => { const b = bucket(d.created_at); if (b) b.docs++; });
+      vers.forEach(v => { const b = bucket(v.created_at); if (b) b.vers++; });
+
+      const maxVal = Math.max(1, ...months.map(m => Math.max(m.docs, m.vers)));
+      const x0 = 45, x1 = 575, y0 = 20, y1 = 116;
+      const stepX = (x1 - x0) / (months.length - 1);
+      const yFor = (val) => y1 - (val / maxVal) * (y1 - y0);
+      const midY = (y0 + y1) / 2;
+      const ptsDocs = months.map((m, i) => [x0 + i * stepX, yFor(m.docs)]);
+      const ptsVers = months.map((m, i) => [x0 + i * stepX, yFor(m.vers)]);
+      const pathFrom = (pts) => pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+      const areaPath = pathFrom(ptsDocs) + ' L' + x1 + ',' + y1 + ' L' + x0 + ',' + y1 + ' Z';
+
+      const cs = getComputedStyle(document.documentElement);
+      const green = (cs.getPropertyValue('--accent-green') || '#397463').trim();
+      const orange = (cs.getPropertyValue('--accent-orange') || '#d98a5c').trim();
+
+      let html = '';
+      html += '<defs><linearGradient id="greenGrad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="' + green + '" stop-opacity="0.32"/>' +
+        '<stop offset="100%" stop-color="' + green + '" stop-opacity="0.02"/>' +
+        '</linearGradient></defs>';
+      html += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x1 + '" y2="' + y0 + '" stroke="#e1ecef" stroke-dasharray="3 3" stroke-width="1"/>';
+      html += '<line x1="' + x0 + '" y1="' + midY + '" x2="' + x1 + '" y2="' + midY + '" stroke="#e1ecef" stroke-dasharray="3 3" stroke-width="1"/>';
+      html += '<line x1="' + x0 + '" y1="' + y1 + '" x2="' + x1 + '" y2="' + y1 + '" stroke="#e1ecef" stroke-width="1"/>';
+      html += '<text x="4" y="' + (y0 + 3) + '" fill="#6b8590" font-size="9">' + Math.round(maxVal) + '</text>';
+      html += '<text x="4" y="' + (midY + 3) + '" fill="#6b8590" font-size="9">' + Math.round(maxVal / 2) + '</text>';
+      html += '<text x="14" y="' + (y1 + 3) + '" fill="#6b8590" font-size="9">0</text>';
+      html += '<path d="' + areaPath + '" fill="url(#greenGrad)"/>';
+      html += '<path d="' + pathFrom(ptsVers) + '" fill="none" stroke="' + orange + '" stroke-width="2.2"/>';
+      html += '<path d="' + pathFrom(ptsDocs) + '" fill="none" stroke="' + green + '" stroke-width="2.4"/>';
+      months.forEach((m, i) => {
+        const x = x0 + i * stepX;
+        html += '<text x="' + (x - 10) + '" y="142" fill="#6b8590" font-size="10">' + m.label + '</text>';
+        html += '<circle cx="' + x + '" cy="' + yFor(m.docs) + '" r="2.6" fill="' + green + '"/>';
+        html += '<circle cx="' + x + '" cy="' + yFor(m.vers) + '" r="2.6" fill="' + orange + '"/>';
+      });
+      if (docs.length === 0 && vers.length === 0) {
+        html += '<text x="300" y="70" text-anchor="middle" fill="#9bb0b8" font-size="11">No activity yet</text>';
+      }
+      svg.innerHTML = html;
+    }
+
+    function renderDocumentsView() {
+      const grid = document.getElementById('documentsGrid');
+      if (!grid) return;
+      const q = (document.getElementById('docFilterSearch').value || '').trim().toLowerCase();
+      const cat = document.getElementById('docFilterCategory').value;
+      const acc = document.getElementById('docFilterAccess').value;
+      let docs = getVisibleDocuments();
+      if (q) docs = docs.filter(d => (d.title || '').toLowerCase().includes(q) || (d.description || '').toLowerCase().includes(q) || (d.category || '').toLowerCase().includes(q) || (d.version || '').toLowerCase().includes(q) || (d.owner_name || '').toLowerCase().includes(q));
+      if (cat !== 'all') docs = docs.filter(d => d.category === cat);
+      if (acc === 'public') docs = docs.filter(d => d.visibility === 'public');
+      else if (acc === 'restricted') docs = docs.filter(d => d.visibility === 'restricted');
+      else if (acc === 'mine') docs = docs.filter(d => d.owner_id === state.user.id || d.owner_email === state.user.email);
+
+      if (!docs.length) {
+        grid.innerHTML = '<div class="empty-state"><div class="empty-title">No documents found</div><div class="empty-sub">Try adjusting filters or upload the first document to Supabase.</div><button class="primary-btn" onclick="openUploadModal()">+ Upload Document</button></div>';
+        return;
+      }
+
+      grid.innerHTML = docs.map(doc => {
+        const isRestricted = doc.visibility === 'restricted';
+        const badgeClass = isRestricted ? 'badge-restricted' : 'badge-public';
+        const badgeText = isRestricted ? 'Restricted (' + ((doc.allowed_users || []).length) + ' users)' : 'Public';
+        const updatedDate = formatDateTime(doc.updated_at || doc.created_at);
+        const manage = canManageDocument(doc);
+        return '<div class="doc-card">' +
+          '<div class="doc-card-top"><div class="doc-type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;"><span class="badge ' + badgeClass + '">' + badgeText + '</span><span class="badge badge-version">' + escapeHtml(doc.version || 'v1.0') + '</span></div></div>' +
+          '<div class="doc-title">' + escapeHtml(doc.title) + '</div>' +
+          '<div class="doc-desc">' + escapeHtml(doc.description || 'No description') + '</div>' +
+          '<div class="doc-meta"><span><strong>' + escapeHtml(doc.category || 'General') + '</strong></span><span>By ' + escapeHtml(doc.owner_name || 'User') + '</span><span>Updated ' + updatedDate + '</span></div>' +
+          '<div class="doc-actions"><button onclick="openFilePreview(\'' + doc.id + '\')">Open</button>' +
+            (manage ? '<button onclick="openNewVersionModal(\'' + doc.id + '\')">+ Version</button>' : '') +
+            (manage ? '<button onclick="openAccessModal(\'' + doc.id + '\')">Access</button>' : '') +
+            (manage ? '<button class="del-btn" onclick="softDeleteDocument(\'' + doc.id + '\')">Delete</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderVersionsView() {
+      const tbody = document.getElementById('versionsTableBody');
+      if (!tbody) return;
+      const visibleIds = new Set(getVisibleDocuments().map(d => d.id));
+      const vers = state.versions.filter(v => visibleIds.has(v.document_id));
+      if (!vers.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:18px; text-align:center; color:var(--text-muted);">No version records yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = vers.map(v => {
+        const doc = state.documents.find(d => d.id === v.document_id);
+        return '<tr><td style="font-weight:600;">' + escapeHtml(doc ? doc.title : 'Deleted Document') + '</td><td><span class="badge badge-version">' + escapeHtml(v.version || '') + '</span></td><td>' + escapeHtml(v.file_name || '') + '</td><td style="color:var(--text-muted);">' + escapeHtml(v.notes || '') + '</td><td>' + escapeHtml(v.uploaded_by || '') + '</td><td style="color:var(--text-muted);">' + formatDateTime(v.created_at) + '</td></tr>';
+      }).join('');
+    }
+
+    function renderAccessView() {
+      const tbody = document.getElementById('accessTableBody');
+      if (!tbody) return;
+      const docs = getVisibleDocuments();
+      if (!docs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="padding:18px; text-align:center; color:var(--text-muted);">No documents yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = docs.map(doc => {
+        const isRestricted = doc.visibility === 'restricted';
+        const names = (doc.allowed_users || []).map(uid => {
+          const found = state.users.find(u => u.id === uid || u.email === uid);
+          return found ? (found.full_name || found.email) : uid;
+        }).join(', ');
+        const manage = canManageDocument(doc);
+        return '<tr><td style="font-weight:600;">' + escapeHtml(doc.title) + '</td><td>' + escapeHtml(doc.owner_name || '') + '</td><td><span class="badge ' + (isRestricted ? 'badge-restricted' : 'badge-public') + '">' + (isRestricted ? 'Restricted' : 'Public (All Users)') + '</span></td><td style="color:var(--text-muted);">' + (isRestricted ? escapeHtml(names || 'None selected') : 'All Users') + '</td><td>' + (manage ? '<button class="btn-sm" onclick="openAccessModal(\'' + doc.id + '\')">Edit Access</button>' : '<span style="color:var(--text-muted); font-size:0.75rem;">View Only</span>') + '</td></tr>';
+      }).join('');
+    }
+
+    function renderReportsView() {
+      const docs = getVisibleDocuments();
+      const pub = docs.filter(d => d.visibility === 'public').length;
+      const res = docs.filter(d => d.visibility === 'restricted').length;
+      document.getElementById('reportTotalDocs').textContent = docs.length.toLocaleString();
+      document.getElementById('reportPublicDocs').textContent = pub.toLocaleString();
+      document.getElementById('reportRestrictedDocs').textContent = res.toLocaleString();
+      document.getElementById('reportTotalVersions').textContent = state.versions.length.toLocaleString();
+
+      const cats = {};
+      docs.forEach(d => { const c = d.category || 'General'; cats[c] = (cats[c] || 0) + 1; });
+      const barsEl = document.getElementById('categoryReportBars');
+      const entries = Object.entries(cats);
+      if (!entries.length) { barsEl.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">No data yet.</div>'; return; }
+      const maxCat = Math.max(...entries.map(e => e[1]), 1);
+      barsEl.innerHTML = entries.map(([cat, count]) => {
+        const pct = Math.round((count / maxCat) * 100);
+        return '<div class="bar-row" style="grid-template-columns:120px 1fr 40px;"><div class="bar-name">' + escapeHtml(cat) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><div class="bar-val">' + count + '</div></div>';
+      }).join('');
+    }
+
+    function renderProfilePage() {
+      const u = state.user;
+      if (!u) return;
+      const avatar = state.pendingAvatarPreview || u.avatar_url || fallbackAvatar(u.full_name || u.email);
+      document.getElementById('profilePageAvatar').src = avatar;
+      document.getElementById('profileCardName').textContent = u.full_name || 'User';
+      document.getElementById('profileCardEmail').textContent = u.email || '';
+      document.getElementById('profileInputName').value = u.full_name || '';
+      document.getElementById('profileInputEmail').value = u.email || '';
+      document.getElementById('profileInputRole').value = u.role || 'Engineer';
+      document.getElementById('profileInputPhone').value = u.phone || '';
+      document.getElementById('profileInputBio').value = u.bio || '';
+    }
+
+    function renderSettingsPage() {
+      const u = state.user;
+      if (!u) return;
+      document.getElementById('settingsAccountDisplay').value = (u.full_name || '') + ' <' + (u.email || '') + '>';
+      const pref = localStorage.getItem('dms_pref_default_visibility') || 'public';
+      document.getElementById('settingDefaultVisibility').value = pref;
+    }
+    function saveDefaultVisibilityPref() {
+      const val = document.getElementById('settingDefaultVisibility').value;
+      localStorage.setItem('dms_pref_default_visibility', val);
+      showToast('Default upload visibility preference saved.', 'success');
+    }
+
+    function handleAvatarFileSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Please select an image file.', 'error'); return; }
+      state.pendingAvatarFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.pendingAvatarPreview = e.target.result;
+        document.getElementById('profilePageAvatar').src = e.target.result;
+        document.getElementById('avatarSaveStatus').textContent = 'Selected: ' + file.name;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProfilePicture() {
+      if (!state.pendingAvatarFile) { showToast('Choose an image first.', 'error'); return; }
+      const btn = document.getElementById('saveAvatarBtn');
+      btn.disabled = true;
+      try {
+        const file = state.pendingAvatarFile;
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const path = state.user.id + '/' + Date.now() + '.' + ext;
+        const { error: upErr } = await sb.storage.from('avatars').upload(path, file, { upsert: true });
+        if (upErr) throw upErr;
+        const { data: urlData } = sb.storage.from('avatars').getPublicUrl(path);
+        const url = urlData.publicUrl;
+        const { error: updErr } = await sb.from('profiles').update({ avatar_url: url, updated_at: new Date().toISOString() }).eq('id', state.user.id);
+        if (updErr) throw updErr;
+        state.user.avatar_url = url;
+        state.pendingAvatarFile = null; state.pendingAvatarPreview = null;
+        document.getElementById('avatarSaveStatus').textContent = 'Saved.';
+        document.getElementById('avatarFileInput').value = '';
+        showToast('Profile picture updated.', 'success');
+        renderUserIdentity(); renderProfilePage();
+      } catch (err) { showToast('Upload failed: ' + (err.message || err), 'error'); }
+      finally { btn.disabled = false; }
+    }
+
+    async function saveProfileDetails() {
+      try {
+        const updates = {
+          full_name: document.getElementById('profileInputName').value.trim(),
+          email: document.getElementById('profileInputEmail').value.trim(),
+          role: document.getElementById('profileInputRole').value,
+          phone: document.getElementById('profileInputPhone').value.trim(),
+          bio: document.getElementById('profileInputBio').value.trim(),
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await sb.from('profiles').update(updates).eq('id', state.user.id);
+        if (error) throw error;
+        Object.assign(state.user, updates);
+        showToast('Profile updated.', 'success');
+        renderUserIdentity(); renderProfilePage();
+      } catch (err) { showToast('Update failed: ' + (err.message || err), 'error'); }
+    }
+
+    function handleGlobalSearch(value) {
+      const dd = document.getElementById('searchDropdown');
+      const q = (value || '').trim().toLowerCase();
+      if (!q) { dd.classList.remove('show'); dd.innerHTML = ''; return; }
+      const docs = getVisibleDocuments().filter(d =>
+        (d.title || '').toLowerCase().includes(q) ||
+        (d.version || '').toLowerCase().includes(q) ||
+        (d.category || '').toLowerCase().includes(q) ||
+        (d.description || '').toLowerCase().includes(q)
+      ).slice(0, 8);
+      if (!docs.length) {
+        dd.innerHTML = '<div class="search-result-item" style="color:var(--text-muted);">No matches</div>';
+      } else {
+        dd.innerHTML = docs.map(d =>
+          '<div class="search-result-item" onclick="handleSearchPick(\'' + d.id + '\')"><span style="font-weight:600;">' + escapeHtml(d.title) + '</span><span style="color:var(--text-muted); font-size:0.72rem;">' + escapeHtml(d.version || '') + ' • ' + escapeHtml(d.category || '') + '</span></div>'
+        ).join('');
+      }
+      dd.classList.add('show');
+    }
+
+    function handleSearchPick(id) {
+      document.getElementById('searchDropdown').classList.remove('show');
+      document.getElementById('globalSearchInput').value = '';
+      const doc = state.documents.find(d => d.id === id);
+      if (!doc) return;
+      switchView('documents');
+      const searchBox = document.getElementById('docFilterSearch');
+      if (searchBox) { searchBox.value = doc.title; renderDocumentsView(); }
+    }
+
+    function buildUserChecklist(containerId, selectedIds) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const selected = Array.isArray(selectedIds) ? selectedIds : [];
+      if (!state.users.length) {
+        container.innerHTML = '<div style="font-size:0.78rem; color:var(--text-muted); padding:6px;">No users found.</div>';
+        return;
+      }
+      container.innerHTML = state.users.map(u => {
+        const checked = selected.includes(u.id) || selected.includes(u.email);
+        return '<label class="user-check-item"><input type="checkbox" value="' + u.id + '"' + (checked ? ' checked' : '') + ' /><span>' + escapeHtml(u.full_name || u.email) + '</span><span style="color:var(--text-muted); font-size:0.7rem; margin-left:auto;">' + escapeHtml(u.email || '') + '</span></label>';
+      }).join('');
+    }
+
+    function toggleAllowedUsersSection() {
+      const v = document.getElementById('uploadVisibility').value;
+      document.getElementById('allowedUsersGroup').style.display = v === 'restricted' ? 'flex' : 'none';
+    }
+    function toggleAccessModalUsers() {
+      const v = document.getElementById('accessVisibilitySelect').value;
+      document.getElementById('accessModalUsersGroup').style.display = v === 'restricted' ? 'flex' : 'none';
+    }
+
+    function openUploadModal() {
+      document.getElementById('uploadForm').reset();
+      document.getElementById('uploadVersion').value = 'v1.0';
+      const pref = localStorage.getItem('dms_pref_default_visibility') || 'public';
+      document.getElementById('uploadVisibility').value = pref;
+      buildUserChecklist('uploadUserChecklist', []);
+      toggleAllowedUsersSection();
+      document.getElementById('uploadModal').classList.add('show');
+    }
+
+    async function handleDocumentUpload(e) {
+      e.preventDefault();
+      const btn = document.getElementById('uploadSubmitBtn');
+      btn.disabled = true;
+      try {
+        const title = document.getElementById('uploadTitle').value.trim();
+        const category = document.getElementById('uploadCategory').value;
+        const version = document.getElementById('uploadVersion').value.trim() || 'v1.0';
+        const description = document.getElementById('uploadDescription').value.trim();
+        const visibility = document.getElementById('uploadVisibility').value;
+        const file = document.getElementById('uploadFileInput').files[0];
+        if (!title) throw new Error('Title is required');
+        if (!file) throw new Error('File is required');
+
+        const allowed = [];
+        if (visibility === 'restricted') {
+          document.querySelectorAll('#uploadUserChecklist input[type="checkbox"]:checked').forEach(cb => allowed.push(cb.value));
+        }
+
+        const path = 'documents/' + Date.now() + '_' + safeFileKey(file.name);
+        const { error: upErr } = await sb.storage.from('documents').upload(path, file);
+        if (upErr) throw upErr;
+        const { data: urlData } = sb.storage.from('documents').getPublicUrl(path);
+        const url = urlData.publicUrl;
+
+        const docRow = {
+          title, description, category, version,
+          file_name: file.name, file_url: url, file_path: path,
+          file_type: file.type, file_size: file.size,
+          visibility, allowed_users: allowed,
+          owner_id: state.user.id,
+          owner_name: state.user.full_name || state.user.email,
+          owner_email: state.user.email
+        };
+        const { data: inserted, error: insErr } = await sb.from('documents').insert(docRow).select().single();
+        if (insErr) throw insErr;
+
+        await sb.from('document_versions').insert({
+          document_id: inserted.id, version,
+          file_name: file.name, file_url: url, file_path: path,
+          notes: 'Initial upload',
+          uploaded_by: state.user.full_name || state.user.email,
+          uploaded_by_id: state.user.id
+        });
+
+        await logAudit('document.upload', 'document', inserted.id, title, 'Uploaded ' + file.name);
+        closeModal('uploadModal');
+        e.target.reset();
+        showToast('Document uploaded.', 'success');
+        await refreshData(true);
+      } catch (err) { showToast('Upload failed: ' + (err.message || err), 'error'); }
+      finally { btn.disabled = false; }
+    }
+
+    function openNewVersionModal(docId) {
+      const doc = state.documents.find(d => d.id === docId);
+      if (!doc) { showToast('Document not found.', 'error'); return; }
+      document.getElementById('versionDocId').value = docId;
+      document.getElementById('versionDocTitle').value = doc.title;
+      document.getElementById('newVersionTag').value = '';
+      document.getElementById('newVersionNotes').value = '';
+      document.getElementById('newVersionFileInput').value = '';
+      document.getElementById('versionModal').classList.add('show');
+    }
+
+    async function handleNewVersionSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('versionSubmitBtn');
+      btn.disabled = true;
+      try {
+        const docId = document.getElementById('versionDocId').value;
+        const versionTag = document.getElementById('newVersionTag').value.trim();
+        const notes = document.getElementById('newVersionNotes').value.trim();
+        const file = document.getElementById('newVersionFileInput').files[0];
+        if (!versionTag) throw new Error('Version tag is required');
+        if (!file) throw new Error('File is required');
+        const doc = state.documents.find(d => d.id === docId);
+        if (!doc) throw new Error('Document not found');
+
+        const path = 'documents/' + Date.now() + '_' + safeFileKey(file.name);
+        const { error: upErr } = await sb.storage.from('documents').upload(path, file);
+        if (upErr) throw upErr;
+        const { data: urlData } = sb.storage.from('documents').getPublicUrl(path);
+        const url = urlData.publicUrl;
+
+        await sb.from('document_versions').insert({
+          document_id: docId, version: versionTag,
+          file_name: file.name, file_url: url, file_path: path,
+          notes, uploaded_by: state.user.full_name || state.user.email,
+          uploaded_by_id: state.user.id
+        });
+        await sb.from('documents').update({
+          version: versionTag, file_name: file.name, file_url: url,
+          file_path: path, file_type: file.type, file_size: file.size,
+          updated_at: new Date().toISOString()
+        }).eq('id', docId);
+
+        await logAudit('document.version', 'document', docId, doc.title, 'New version ' + versionTag);
+        closeModal('versionModal');
+        showToast('New version uploaded.', 'success');
+        await refreshData(true);
+      } catch (err) { showToast('Upload failed: ' + (err.message || err), 'error'); }
+      finally { btn.disabled = false; }
+    }
+
+    function openAccessModal(docId) {
+      const doc = state.documents.find(d => d.id === docId);
+      if (!doc) { showToast('Document not found.', 'error'); return; }
+      document.getElementById('accessDocId').value = docId;
+      document.getElementById('accessDocTitle').value = doc.title;
+      document.getElementById('accessVisibilitySelect').value = doc.visibility || 'public';
+      buildUserChecklist('accessModalUserChecklist', doc.allowed_users || []);
+      toggleAccessModalUsers();
+      document.getElementById('accessModal').classList.add('show');
+    }
+
+    async function handleSaveAccessChange(e) {
+      e.preventDefault();
+      try {
+        const docId = document.getElementById('accessDocId').value;
+        const visibility = document.getElementById('accessVisibilitySelect').value;
+        const allowed = [];
+        if (visibility === 'restricted') {
+          document.querySelectorAll('#accessModalUserChecklist input[type="checkbox"]:checked').forEach(cb => allowed.push(cb.value));
+        }
+        const { error } = await sb.from('documents').update({ visibility, allowed_users: allowed, updated_at: new Date().toISOString() }).eq('id', docId);
+        if (error) throw error;
+        const doc = state.documents.find(d => d.id === docId);
+        await logAudit('document.access', 'document', docId, doc?.title || '', 'Visibility: ' + visibility);
+        closeModal('accessModal');
+        showToast('Access updated.', 'success');
+        await refreshData(true);
+      } catch (err) { showToast('Update failed: ' + (err.message || err), 'error'); }
+    }
+
+    async function softDeleteDocument(docId) {
+      if (!confirm('Delete this document? It will be hidden from normal users and visible only to admins.')) return;
+      try {
+        const doc = state.documents.find(d => d.id === docId);
+        const { error } = await sb.from('documents').update({
+          deleted_by_user: true, deleted_at: new Date().toISOString(),
+          deleted_by_name: state.user.full_name || state.user.email,
+          updated_at: new Date().toISOString()
+        }).eq('id', docId);
+        if (error) throw error;
+        await logAudit('document.soft_delete', 'document', docId, doc?.title || '', 'Deleted by user');
+        showToast('Document deleted.', 'success');
+        await refreshData(true);
+      } catch (err) { showToast('Delete failed: ' + (err.message || err), 'error'); }
+    }
+
+    async function permanentDeleteDocument(docId) {
+      if (!confirm('Permanently delete this document and all its versions? This cannot be undone.')) return;
+      try {
+        const doc = state.documents.find(d => d.id === docId);
+        const paths = [];
+        if (doc?.file_path) paths.push(doc.file_path);
+        state.versions.filter(v => v.document_id === docId).forEach(v => { if (v.file_path) paths.push(v.file_path); });
+        if (paths.length) { try { await sb.storage.from('documents').remove(paths); } catch (e) { console.warn(e); } }
+        const { error } = await sb.from('documents').delete().eq('id', docId);
+        if (error) throw error;
+        await logAudit('document.permanent_delete', 'document', docId, doc?.title || '', 'Permanently deleted by admin');
+        showToast('Document permanently deleted.', 'success');
+        await refreshData(true);
+      } catch (err) { showToast('Delete failed: ' + (err.message || err), 'error'); }
+    }
+
+    async function openFilePreview(docId) {
+      const doc = state.documents.find(d => d.id === docId);
+      if (!doc) { showToast('Document not found.', 'error'); return; }
+      if (!doc.file_url) { showToast('No file available.', 'error'); return; }
+      try { await sb.from('documents').update({ views: (doc.views || 0) + 1 }).eq('id', docId); } catch (e) { console.warn('View increment failed:', e); }
+      window.open(doc.file_url, '_blank', 'noopener');
+      refreshData(true);
+    }
+
+    function renderAdminPage() { if (!state.isAdmin) return; switchAdminTab(adminTab); }
+    function switchAdminTab(tab) {
+      if (!state.isAdmin) return;
+      adminTab = tab;
+      document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.toggle('active', c.id === 'adminTab-' + tab));
+      if (tab === 'docs') renderAdminDocsTab();
+      if (tab === 'deleted') renderAdminDeletedTab();
+      if (tab === 'users') renderAdminUsersTab();
+      if (tab === 'audit') renderAdminAuditTab();
+      if (tab === 'redesign') renderAdminRedesignTab();
+    }
+
+    function buildAdminDocsTable(docs) {
+      if (!docs.length) return '<div class="panel-card" style="text-align:center; color:var(--text-muted);">No documents found.</div>';
+      const rows = docs.map(doc => {
+        const shared = doc.visibility === 'restricted'
+          ? ((doc.allowed_users || []).map(uid => { const u = state.users.find(x => x.id === uid || x.email === uid); return u ? (u.full_name || u.email) : uid; }).join(', ') || 'None')
+          : 'All Users';
+        const status = doc.deleted_by_user
+          ? '<span class="status-badge status-deleted">Deleted by ' + escapeHtml(doc.deleted_by_name || 'user') + ' • ' + formatDateTime(doc.deleted_at) + '</span>'
+          : '<span class="status-badge status-active">Active</span>';
+        return '<tr><td style="font-weight:600;">' + escapeHtml(doc.title) + '</td><td>' + escapeHtml(doc.owner_name || '—') + '<div style="font-size:0.7rem;color:var(--text-muted);">' + escapeHtml(doc.owner_email || '') + '</div></td><td>' + escapeHtml(doc.category || '') + '</td><td><span class="badge badge-version">' + escapeHtml(doc.version || '') + '</span></td><td>' + (doc.visibility === 'restricted' ? '<span class="badge badge-restricted">Restricted</span>' : '<span class="badge badge-public">Public</span>') + '</td><td style="max-width:190px; color:var(--text-muted);">' + escapeHtml(shared) + '</td><td>' + (doc.views || 0) + '</td><td>' + status + '</td><td style="white-space:nowrap;">' + (doc.file_url ? '<button class="btn-sm" onclick="openFilePreview(\'' + doc.id + '\')">Open</button> ' : '') + '<button class="btn-sm danger" onclick="permanentDeleteDocument(\'' + doc.id + '\')">Delete Permanently</button></td></tr>';
+      }).join('');
+      return '<div class="panel-card" style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Title</th><th>Owner</th><th>Category</th><th>Version</th><th>Visibility</th><th>Shared With</th><th>Views</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+
+    function renderAdminDocsTab() {
+      const wrap = document.getElementById('adminDocsTableWrap');
+      if (!wrap) return;
+      const q = (document.getElementById('adminDocsSearch')?.value || '').trim().toLowerCase();
+      let docs = state.documents.slice();
+      if (q) docs = docs.filter(d => (d.title || '').toLowerCase().includes(q) || (d.owner_name || '').toLowerCase().includes(q) || (d.owner_email || '').toLowerCase().includes(q) || (d.category || '').toLowerCase().includes(q) || (d.version || '').toLowerCase().includes(q));
+      wrap.innerHTML = buildAdminDocsTable(docs);
+    }
+
+    function renderAdminDeletedTab() {
+      const wrap = document.getElementById('adminDeletedWrap');
+      if (!wrap) return;
+      const deleted = state.documents.filter(d => d.deleted_by_user);
+      if (!deleted.length) {
+        wrap.innerHTML = '<div class="panel-card" style="text-align:center; color:var(--text-muted);">No documents have been deleted by users.</div>';
+        return;
+      }
+      wrap.innerHTML = buildAdminDocsTable(deleted);
+    }
+
+    function renderAdminUsersTab() {
+      const wrap = document.getElementById('adminUsersWrap');
+      if (!wrap) return;
+      const users = state.users || [];
+      if (!users.length) {
+        wrap.innerHTML = '<div class="panel-card" style="text-align:center; color:var(--text-muted);">No user profiles found.</div>';
+        return;
+      }
+      const rows = users.map(u => {
+        const locked = ADMIN_EMAILS.includes((u.email || '').toLowerCase());
+        const adminCell = (u.is_admin || locked) ? '<span class="badge badge-public">Admin</span>' : '<span class="badge badge-restricted">User</span>';
+        const actionCell = locked
+          ? '<span class="badge badge-version">Super Admin (Locked)</span>'
+          : (u.is_admin
+            ? '<button class="btn-sm danger" onclick="setUserAdmin(\'' + u.id + '\', false)">Remove Admin</button>'
+            : '<button class="btn-sm grant" onclick="setUserAdmin(\'' + u.id + '\', true)">Grant Admin</button>');
+        return '<tr><td style="font-weight:600;">' + escapeHtml(u.full_name || '—') + '</td><td>' + escapeHtml(u.email || '—') + '</td><td>' + escapeHtml(u.role || 'Engineer') + '</td><td>' + adminCell + '</td><td>' + actionCell + '</td></tr>';
+      }).join('');
+      wrap.innerHTML = '<div class="panel-card" style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Admin</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+
+    async function setUserAdmin(userId, isAdmin) {
+      try {
+        const target = state.users.find(u => u.id === userId);
+        if (!target) throw new Error('User not found');
+        if (ADMIN_EMAILS.includes((target.email || '').toLowerCase()) && !isAdmin) {
+          showToast('Cannot revoke super-admin rights.', 'error');
+          return;
+        }
+        const { error } = await sb.from('profiles').update({ is_admin: isAdmin, updated_at: new Date().toISOString() }).eq('id', userId);
+        if (error) throw error;
+        await logAudit(isAdmin ? 'user.admin_grant' : 'user.admin_revoke', 'user', userId, target.full_name || target.email, isAdmin ? 'Granted admin rights' : 'Revoked admin rights');
+        showToast('Admin rights ' + (isAdmin ? 'granted' : 'revoked') + '.', 'success');
+        await refreshData(true);
+      } catch (err) { showToast('Update failed: ' + (err.message || err), 'error'); }
+    }
+
+    function renderAdminAuditTab() {
+      const wrap = document.getElementById('adminAuditWrap');
+      if (!wrap) return;
+      if (!state.auditLogs.length) {
+        wrap.innerHTML = '<div class="panel-card" style="text-align:center; color:var(--text-muted);">No audit events yet.</div>';
+        return;
+      }
+      const rows = state.auditLogs.map(log =>
+        '<tr><td style="color:var(--text-muted); white-space:nowrap;">' + formatDateTime(log.created_at) + '</td><td>' + escapeHtml(log.user_name || '—') + '<div style="font-size:0.7rem; color:var(--text-muted);">' + escapeHtml(log.user_email || '') + '</div></td><td><span class="badge badge-version">' + escapeHtml(log.action || '') + '</span></td><td>' + escapeHtml(log.target_title || '') + '<div style="font-size:0.7rem; color:var(--text-muted);">' + escapeHtml(log.target_type || '') + '</div></td><td style="color:var(--text-muted);">' + escapeHtml(log.details || '') + '</td></tr>'
+      ).join('');
+      wrap.innerHTML = '<div class="panel-card" style="overflow-x:auto;"><table class="data-table"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+
+    function renderAdminRedesignTab() {
+      const s = state.settings || {};
+      document.getElementById('rsAppName').value = s.app_name || 'DONAB FILINGS';
+      document.getElementById('rsMainBg').value = s.main_bg || '#eef5f8';
+      document.getElementById('rsSidebarBg').value = s.sidebar_bg || '#1b4353';
+      document.getElementById('rsSidebarDark').value = s.sidebar_bg_dark || '#153645';
+      document.getElementById('rsAccentTeal').value = s.accent_teal || '#487687';
+      document.getElementById('rsAccentGreen').value = s.accent_green || '#397463';
+      document.getElementById('rsAccentOrange').value = s.accent_orange || '#d98a5c';
+    }
+
+    async function saveRedesignSettings() {
+      try {
+        const updates = {
+          app_name: (document.getElementById('rsAppName').value || '').trim() || 'DONAB FILINGS',
+          main_bg: document.getElementById('rsMainBg').value,
+          sidebar_bg: document.getElementById('rsSidebarBg').value,
+          sidebar_bg_dark: document.getElementById('rsSidebarDark').value,
+          accent_teal: document.getElementById('rsAccentTeal').value,
+          accent_green: document.getElementById('rsAccentGreen').value,
+          accent_orange: document.getElementById('rsAccentOrange').value,
+          updated_by: state.user.full_name || state.user.email,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await sb.from('app_settings').upsert({ id: 'singleton', ...updates });
+        if (error) throw error;
+        state.settings = Object.assign({}, state.settings, updates);
+        applySettings(state.settings);
+        await logAudit('app.redesign', 'settings', 'singleton', 'App Settings', 'Theme/branding updated');
+        showToast('Redesign saved.', 'success');
+      } catch (err) { showToast('Save failed: ' + (err.message || err), 'error'); }
+    }
+  </script>
+</body>
+</html>
